@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.text.util.Rfc822Token;
+import android.text.util.Rfc822Tokenizer;
 import org.json.JSONObject;
 import org.unifiedpush.android.connector.FailedReason;
 import org.unifiedpush.android.connector.PushService;
@@ -124,19 +126,28 @@ public final class MailPushService extends PushService {
             .setVisibility(Notification.VISIBILITY_PUBLIC).build();
         Notification.Builder builder = new Notification.Builder(context, CHANNEL)
             .setSmallIcon(MailPushIntegration.host().notificationIcon())
-            .setContentTitle(content.title).setContentText(content.text)
+            .setContentTitle(content.preview ? senderTitle(content.title) : content.title)
+            .setContentText(content.text)
             .setPublicVersion(publicVersion).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setAllowSystemGeneratedContextualActions(false)
             .setCategory(Notification.CATEGORY_EMAIL)
             .setContentIntent(action).setAutoCancel(true).setOnlyAlertOnce(true);
-        if (content.preview) {
-            builder.setStyle(new Notification.BigTextStyle().bigText(content.text));
-            if (!content.accountLabel.isEmpty()) builder.setSubText(content.accountLabel);
-        }
+        // Proton uses Android's standard email layout for individual messages.
+        if (!content.accountLabel.isEmpty()) builder.setSubText(content.accountLabel);
         // Android's notification/lock-screen policy controls visibility after
         // posting. Opting in shares these decrypted fields with Android and
         // authorized notification listeners, including while Proton is locked.
         return builder.build();
+    }
+
+    // The connector sends the From header. Like Proton, prefer the display name
+    // of a single named sender, with an address fallback.
+    private static String senderTitle(String from) {
+        if (!from.contains("<") || !from.endsWith(">")) return from;
+        Rfc822Token[] tokens = Rfc822Tokenizer.tokenize(from);
+        if (tokens.length != 1 || tokens[0].getAddress() == null || tokens[0].getAddress().isEmpty()) return from;
+        String name = tokens[0].getName();
+        return name == null || name.trim().isEmpty() ? tokens[0].getAddress() : name.trim();
     }
 
     @Override public void onRegistrationFailed(FailedReason reason, String instance) { status(instance, "Registration failed; check your distributor"); }

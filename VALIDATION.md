@@ -85,7 +85,9 @@ fields; this update changes their Android presentation without adding Proton
 entry points, receiver dependencies or plaintext work storage.
 
 The private Android notification may contain a sanitized sender, subject and
-bounded local account label. Its independently built public version remains
+bounded local account address. Tests cover the separate address switch, old
+profiles with sender/subject already enabled, and address-only alerts. The
+independently built public version remains
 generic and contains no sender, subject, account label or expanded preview.
 System-generated contextual actions are disabled. Test alerts remain generic.
 Disabling previews and clearing that profile's active alerts is serialized with

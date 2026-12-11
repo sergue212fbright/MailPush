@@ -27,11 +27,13 @@ default to generic alerts, including profiles created before preview support.
 Sender/subject display requires a separate, explicitly enabled phone setting;
 receiving preview fields cannot turn that setting on.
 
-With both preview settings enabled, sender/subject remain inside the encrypted,
-padded payload. Only From/Subject headers are requested from Bridge. No mail body
+When the connector enables previews, it sends sender and subject inside the
+encrypted, padded payload even to phones that hide previews. Only From/Subject headers are requested from Bridge. No mail body
 or attachment is fetched. Display strings are bounded plain text, with control,
-format, line-separator and paragraph-separator characters removed. The account
-label comes from the encrypted local profile, not an alert-supplied account name.
+format, line-separator and paragraph-separator characters removed. A separate phone-only
+opt-in adds the receiving account address from the encrypted local profile to
+new-mail notifications, even without preview headers. Missing settings on
+existing profiles leave the address hidden. Test alerts stay generic.
 
 Opting in deliberately exposes those decrypted fields to Android's notification
 system and authorized notification listeners, including when Proton's app lock is
@@ -40,7 +42,7 @@ gate. Notifications use `VISIBILITY_PRIVATE` and an independently built generic
 `publicVersion`; the public copy has no sender, subject, account label or expanded
 preview style. Android/user/channel settings have ultimate control of lock-screen
 display, so this is not an unconditional promise to hide previews while locked.
-System-generated contextual actions are disabled. Turning previews off updates
+System-generated contextual actions are disabled. Turning either phone detail off updates
 the encrypted setting and cancels that profile's displayed alerts under the same
 lock used to reread the setting and post notifications. Preview text is never
 added to the vault, replay ledger, intents, logs or WorkManager job data. Android

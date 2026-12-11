@@ -27,9 +27,17 @@ final class NotificationPreview {
 
     private NotificationPreview() { }
 
-    static boolean enabled(JSONObject profile) {
-        // Existing installations and malformed/non-boolean settings stay private.
-        return profile != null && Boolean.TRUE.equals(profile.opt("show_previews"));
+    enum Detail {
+        SENDER_AND_SUBJECT("show_previews"),
+        ACCOUNT_ADDRESS("show_account_address");
+
+        final String key;
+        Detail(String key) { this.key = key; }
+
+        boolean enabled(JSONObject profile) {
+            // Only an explicit local choice opts in, including after an upgrade.
+            return profile != null && Boolean.TRUE.equals(profile.opt(key));
+        }
     }
 
     static Content generic(JSONObject event) {
@@ -37,13 +45,16 @@ final class NotificationPreview {
     }
 
     static Content content(JSONObject event, JSONObject profile) {
-        if (!enabled(profile) || !"new_mail".equals(event.optString("type"))) return generic(event);
+        if (!"new_mail".equals(event.optString("type"))) return generic(event);
+        String address = Detail.ACCOUNT_ADDRESS.enabled(profile) ? clean(profile.opt("label"), 160) : "";
+        Content basicMail = new Content(APP_TITLE, NEW_MAIL, address, false);
+        if (!Detail.SENDER_AND_SUBJECT.enabled(profile)) return basicMail;
         String sender = clean(event.opt("sender"), 160);
         String subject = clean(event.opt("subject"), 240);
-        if (sender.isEmpty() && subject.isEmpty()) return generic(event);
-        return new Content(sender.isEmpty() ? APP_TITLE : sender,
+        if (sender.isEmpty() && subject.isEmpty()) return basicMail;
+        return new Content(sender.isEmpty() ? "New message" : sender,
             subject.isEmpty() ? "(No subject)" : subject,
-            clean(profile.opt("label"), 160), true);
+            address, true);
     }
 
     private static String clean(Object value, int limit) {

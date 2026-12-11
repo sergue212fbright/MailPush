@@ -237,11 +237,16 @@ public class DeviceSecurityTest {
             assertEquals(Notification.VISIBILITY_PRIVATE, generic.visibility);
 
             profile.put("show_previews", true);
+            event.put("sender", "Synthetic private sender <sender@example.test>");
+            Notification withoutAddress = MailPushService.buildNotification(context, instance, event, profile);
+            assertNull(withoutAddress.extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
+            assertEquals("Synthetic private sender", withoutAddress.extras.getCharSequence(Notification.EXTRA_TITLE));
+            profile.put("show_account_address", true);
             Notification rich = MailPushService.buildNotification(context, instance, event, profile);
             assertEquals(Notification.VISIBILITY_PRIVATE, rich.visibility);
             assertEquals("Synthetic private sender", rich.extras.getCharSequence(Notification.EXTRA_TITLE).toString());
             assertEquals("<b>Synthetic private subject</b>", rich.extras.getCharSequence(Notification.EXTRA_TEXT).toString());
-            assertEquals("<b>Synthetic private subject</b>", rich.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString());
+            assertNull(rich.extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
             assertEquals("Synthetic private account", rich.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString());
             assertFalse("Header markup must not become formatted text", rich.extras.getCharSequence(Notification.EXTRA_TEXT) instanceof Spanned);
             assertFalse(rich.getAllowSystemGeneratedContextualActions());
@@ -250,6 +255,16 @@ public class DeviceSecurityTest {
             assertEquals(Notification.VISIBILITY_PUBLIC, rich.publicVersion.visibility);
             assertGenericNotification(rich.publicVersion, "You have new mail");
 
+            event.put("sender", "<sender@example.test>");
+            Notification unnamedSender = MailPushService.buildNotification(context, instance, event, profile);
+            assertEquals("sender@example.test", unnamedSender.extras.getCharSequence(Notification.EXTRA_TITLE));
+            profile.put("show_previews", false);
+            Notification addressOnly = MailPushService.buildNotification(context, instance, event, profile);
+            assertEquals("You have new mail", addressOnly.extras.getCharSequence(Notification.EXTRA_TEXT));
+            assertEquals("Synthetic private account", addressOnly.extras.getCharSequence(Notification.EXTRA_SUB_TEXT));
+            assertGenericNotification(addressOnly.publicVersion, "You have new mail");
+
+            profile.put("show_previews", true);
             event.put("type", "test");
             Notification test = MailPushService.buildNotification(context, instance, event, profile);
             assertGenericNotification(test, "Encrypted test received");
@@ -268,10 +283,10 @@ public class DeviceSecurityTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(activity -> {
                 try {
-                    assertFalse(NotificationPreview.enabled(vault.get(instance)));
-                    assertTrue(activity.setPreviewsEnabled(instance, true));
-                    assertTrue(NotificationPreview.enabled(new Vault(context).get(instance)));
-                    assertTrue(activity.setPreviewsEnabled(instance, false));
+                    assertFalse(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(vault.get(instance)));
+                    assertTrue(activity.setNotificationDetail(instance, NotificationPreview.Detail.SENDER_AND_SUBJECT, true));
+                    assertTrue(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(instance)));
+                    assertTrue(activity.setNotificationDetail(instance, NotificationPreview.Detail.SENDER_AND_SUBJECT, false));
                 } catch (Exception error) { throw new AssertionError(error); }
             });
             scenario.moveToState(Lifecycle.State.STARTED);
@@ -281,8 +296,9 @@ public class DeviceSecurityTest {
                     assertEquals("Paused settings must hide the entire account UI",
                         View.INVISIBLE, content.getChildAt(0).getVisibility());
                     assertFalse("A stale setup callback must not enable previews after pause",
-                        activity.setPreviewsEnabled(instance, true));
-                    assertFalse(NotificationPreview.enabled(new Vault(context).get(instance)));
+                        activity.setNotificationDetail(instance, NotificationPreview.Detail.SENDER_AND_SUBJECT, true));
+                    assertFalse(activity.setNotificationDetail(instance, NotificationPreview.Detail.ACCOUNT_ADDRESS, true));
+                    assertFalse(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(instance)));
                 } catch (Exception error) { throw new AssertionError(error); }
             });
         } finally {
@@ -328,6 +344,11 @@ public class DeviceSecurityTest {
                         assertTrue("A paired account must not present re-pairing as its primary action",
                             export == null || !export.isShown());
                         captureSyntheticSettings(activity, dark ? "paired-dark.png" : "paired-light.png");
+                        CompoundButton address = activity.findViewById(android.R.id.content)
+                            .findViewWithTag("mailpush.address." + instance);
+                        assertFalse(address.isChecked());
+                        address.performClick();
+                        assertFalse(previews.isChecked());
                         previews.performClick();
                         assertTrue(previews.isChecked());
                         View options = activity.findViewById(android.R.id.content)
@@ -343,9 +364,12 @@ public class DeviceSecurityTest {
                     scenario.onActivity(activity -> {
                         CompoundButton previews = activity.findViewById(android.R.id.content)
                             .findViewWithTag("mailpush.preview." + instance);
+                        CompoundButton address = activity.findViewById(android.R.id.content)
+                            .findViewWithTag("mailpush.address." + instance);
+                        assertTrue(address.isChecked());
                         assertTrue("The actual UI choice must survive Activity recreation", previews.isChecked());
                     });
-                    assertTrue(NotificationPreview.enabled(new Vault(context).get(instance)));
+                    assertTrue(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(instance)));
                 } finally {
                     vault.remove(instance);
                 }
@@ -387,7 +411,7 @@ public class DeviceSecurityTest {
                 CompoundButton previews = content.findViewWithTag("mailpush.preview." + instance);
                 assertFalse(previews.isChecked());
             });
-            assertFalse(NotificationPreview.enabled(new Vault(context).get(instance)));
+            assertFalse(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(instance)));
         } finally {
             vault.remove(instance);
             hostField.set(null, previous);
@@ -440,7 +464,7 @@ public class DeviceSecurityTest {
         String tag = MailPushIntegration.tagPrefix(instance) + UUID.randomUUID();
         String otherTag = MailPushIntegration.tagPrefix(other) + UUID.randomUUID();
         Vault vault = new Vault(context);
-        JSONObject profile = previewProfile(instance).put("show_previews", true);
+        JSONObject profile = previewProfile(instance).put("show_previews", true).put("show_account_address", true);
         JSONObject otherProfile = previewProfile(other).put("show_previews", true);
         vault.put(profile); vault.put(otherProfile);
         manager.createNotificationChannel(new NotificationChannel(MailPushService.CHANNEL, "Synthetic encrypted alerts", NotificationManager.IMPORTANCE_HIGH));
@@ -448,11 +472,19 @@ public class DeviceSecurityTest {
             manager.notify(tag, 0, MailPushService.buildNotification(context, instance, previewEvent(), profile));
             manager.notify(otherTag, 0, MailPushService.buildNotification(context, other, previewEvent(), otherProfile));
             awaitNotification(manager, tag, true); awaitNotification(manager, otherTag, true);
-            scenario.onActivity(activity -> assertTrue(activity.setPreviewsEnabled(instance, false)));
+            scenario.onActivity(activity -> assertTrue(activity.setNotificationDetail(instance, NotificationPreview.Detail.ACCOUNT_ADDRESS, false)));
             awaitNotification(manager, tag, false);
             awaitNotification(manager, otherTag, true);
-            assertFalse(NotificationPreview.enabled(new Vault(context).get(instance)));
-            assertTrue(NotificationPreview.enabled(new Vault(context).get(other)));
+            JSONObject updated = vault.get(instance);
+            assertFalse(NotificationPreview.Detail.ACCOUNT_ADDRESS.enabled(updated));
+            assertTrue(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(updated));
+            manager.notify(tag, 0, MailPushService.buildNotification(context, instance, previewEvent(), updated));
+            awaitNotification(manager, tag, true);
+            scenario.onActivity(activity -> assertTrue(activity.setNotificationDetail(instance, NotificationPreview.Detail.SENDER_AND_SUBJECT, false)));
+            awaitNotification(manager, tag, false);
+            awaitNotification(manager, otherTag, true);
+            assertFalse(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(instance)));
+            assertTrue(NotificationPreview.Detail.SENDER_AND_SUBJECT.enabled(new Vault(context).get(other)));
             assertGenericNotification(MailPushService.buildNotification(context, instance, previewEvent(), vault.get(instance)), "You have new mail");
         } finally {
             manager.cancel(tag, 0); manager.cancel(otherTag, 0);

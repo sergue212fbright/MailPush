@@ -216,14 +216,15 @@ Both of these settings are required:
    becomes visible to Android.
 
 Send another fresh unread email. Synthetic test alerts stay generic even when
-previews are on. The notification can display sender, subject and the local
-account label; it does not fetch a mail body or attachment for a preview.
+previews are on. Enable **Show my account address** to add your receiving address
+in the notification header. This preference is local to this phone and defaults to off,
+including after an upgrade. You can use it with generic alerts too.
 
-These fields remain inside the encrypted push payload while relayed through
+Sender and subject remain inside the encrypted push payload while relayed through
 ntfy. Once displayed, decrypted details are available to Android's notification
 system and authorized notification listeners, including while Proton Mail's
 own app lock is enabled. Android's lock-screen and channel privacy settings
-control display. Turning previews off clears that profile's current alerts.
+control display. Turning either phone switch off clears that profile's current alerts.
 Read [preview privacy and configuration](NOTIFICATION_PREVIEWS.md) before opting
 in.
 

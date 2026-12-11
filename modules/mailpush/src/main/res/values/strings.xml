@@ -27,10 +27,12 @@
     <string name="mailpush_last_alert">Last alert: %1$s</string>
     <string name="mailpush_waiting_first_alert">Waiting for the first encrypted alert. Send a test from the connector to check delivery.</string>
     <string name="mailpush_preview_title">Show sender and subject</string>
-    <string name="mailpush_preview_summary">Email details can appear in notifications, even while the mail app is locked. Off by default.</string>
+    <string name="mailpush_preview_summary">Requires previews on your connector. Details can appear while Proton Mail is locked.</string>
+    <string name="mailpush_address_title">Show my account address</string>
+    <string name="mailpush_address_summary">Adds your address to new mail alerts, even with sender and subject hidden.</string>
     <string name="mailpush_preview_details">About notification previews</string>
-    <string name="mailpush_preview_explanation">Previews show the sender and subject supplied by your connector. Enable preview = true in the connector configuration as well as this switch.\n\nDetails are decrypted on this phone and shared with Android notifications, including while Proton Mail is locked. Android lock-screen privacy settings still apply.\n\nTurning previews off clears the current alerts for this account. New alerts will use “You have new mail”.</string>
-    <string name="mailpush_preview_failed">Could not finish changing the preview setting. Refresh the status and check your choice.</string>
+    <string name="mailpush_preview_explanation">With preview = false on the connector, new alerts contain no sender or subject. With preview = true, these details travel encrypted even if you hide them on this phone. Your account address comes from this phone and has its own switch.\n\nDetails are decrypted on this phone and shared with Android notifications, including while Proton Mail is locked. Android lock-screen privacy settings still apply.\n\nTurning either switch off clears the current alerts for this account.</string>
+    <string name="mailpush_preview_failed">Could not finish changing the notification setting. Refresh the status and check your choice.</string>
     <string name="mailpush_waiting_service">Waiting for the push service to register this account. Keep the selected push app running, then try again.</string>
     <string name="mailpush_retry_service">Retry registration</string>
     <string name="mailpush_pairing_begin">1. Save your pairing request</string>

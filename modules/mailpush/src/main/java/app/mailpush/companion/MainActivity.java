@@ -28,6 +28,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.unifiedpush.android.connector.UnifiedPush;
 import java.io.ByteArrayOutputStream;
@@ -220,24 +221,34 @@ public final class MainActivity extends Activity {
         }
         if (!paired || pending) pairingSteps(card, profile);
         ui.divider(card);
-        Switch previews = new Switch(this);
-        previews.setText(s(R.string.mailpush_preview_title));
-        previews.setTextColor(ui.textColor()); previews.setTextSize(16);
-        previews.setMinHeight(dp(56)); previews.setSwitchPadding(dp(16));
-        previews.setPadding(0, dp(4), 0, dp(4));
-        previews.setTag("mailpush.preview." + instance);
-        previews.setChecked(NotificationPreview.enabled(profile));
-        previews.setOnCheckedChangeListener((view, enabled) -> {
-            if (!setPreviewsEnabled(instance, enabled)) {
-                fail(s(R.string.mailpush_preview_failed)); render();
-            }
-        });
-        card.addView(previews, new LinearLayout.LayoutParams(-1, -2));
+        notificationSwitch(card, profile, NotificationPreview.Detail.SENDER_AND_SUBJECT, R.string.mailpush_preview_title,
+                "mailpush.preview." + instance);
         ui.text(card, s(R.string.mailpush_preview_summary), 13, ui.mutedColor());
+        notificationSwitch(card, profile, NotificationPreview.Detail.ACCOUNT_ADDRESS, R.string.mailpush_address_title,
+                "mailpush.address." + instance);
+        ui.text(card, s(R.string.mailpush_address_summary), 13, ui.mutedColor());
         ui.textAction(card, s(R.string.mailpush_preview_details), "mailpush.preview_info." + instance,
                 v -> showPrivate(new AlertDialog.Builder(this).setTitle(R.string.mailpush_preview_title)
                         .setMessage(R.string.mailpush_preview_explanation).setPositiveButton(R.string.mailpush_done, null).create()));
         accountOptions(card, profile);
+    }
+
+    private void notificationSwitch(LinearLayout card, JSONObject profile, NotificationPreview.Detail detail,
+                                    int title, String tag) throws JSONException {
+        String instance = profile.getString("instance");
+        Switch toggle = new Switch(this);
+        toggle.setText(s(title));
+        toggle.setTextColor(ui.textColor()); toggle.setTextSize(16);
+        toggle.setMinHeight(dp(56)); toggle.setSwitchPadding(dp(16));
+        toggle.setPadding(0, dp(4), 0, dp(4));
+        toggle.setTag(tag);
+        toggle.setChecked(detail.enabled(profile));
+        toggle.setOnCheckedChangeListener((view, enabled) -> {
+            if (!setNotificationDetail(instance, detail, enabled)) {
+                fail(s(R.string.mailpush_preview_failed)); render();
+            }
+        });
+        card.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void pairingSteps(LinearLayout card, JSONObject profile) throws Exception {
@@ -298,13 +309,13 @@ public final class MainActivity extends Activity {
                 .setMessage(R.string.mailpush_privacy_explanation).setPositiveButton(R.string.mailpush_done, null).create());
     }
     /** Only a currently authorized setup screen may change this privacy choice. */
-    boolean setPreviewsEnabled(String instance, boolean enabled) {
+    boolean setNotificationDetail(String instance, NotificationPreview.Detail detail, boolean enabled) {
         if (!setupAuthorized || !resumed || isFinishing() || isDestroyed()) return false;
         synchronized (Vault.LOCK) {
             try {
                 JSONObject current = vault.get(instance);
                 if (current == null) return false;
-                current.put("show_previews", enabled);
+                current.put(detail.key, enabled);
                 vault.put(current);
                 // Serialize opt-out with deliver()'s final profile read and post.
                 // Queued jobs retain only ciphertext and will read the new flag.

@@ -35,15 +35,19 @@ no connector or Bridge image rebuild is required.
 5. Send a new email and leave it unread while testing. Previously processed
    events and synthetic test alerts do not become email previews.
 
-The notification shows the sender, subject and local profile label when those
-fields are available. Tapping it opens the bound account's inbox. Body snippets,
-message-specific navigation, mark-read and archive actions are not implemented.
+The preview shows the sender in the title and the subject below it. For Proton’s
+three-field layout, also enable **Show my account address**. It uses the receiving
+address stored on your phone and works independently of sender/subject previews.
+The address starts hidden even on previously paired profiles. Tapping the
+notification opens the paired account’s inbox.
 
 ## Privacy choices
 
-Both server and phone opt-ins are needed. Leaving either off preserves generic
-alerts. Only From/Subject headers are fetched for previews; the connector does not
-fetch a body or attachment. Sender/subject remain inside the authenticated,
+For maximum privacy leave the connector’s `preview = false`. It then sends new
+alerts without sender or subject. With `preview = true`, it sends those fields
+encrypted whether or not the phone displays them. The phone’s **Show sender and
+subject** switch controls display for this profile. The connector fetches only
+the From and Subject headers for previews. They remain inside the authenticated,
 end-to-end encrypted, padded notification payload when relayed through ntfy.
 
 Once displayed, those decrypted fields are available to Android's notification
@@ -51,7 +55,7 @@ system and authorized notification listeners, including when Proton Mail's app
 lock is enabled. The application supplies a separate generic public notification
 and requests private visibility. Android's lock-screen and channel settings
 determine what the lock screen displays; configure them for the privacy you want.
-Turning the phone's preview toggle off clears that profile's existing alerts.
+Turning either phone switch off clears that profile's existing alerts.
 
 The transport, recipient keys, account binding, replay checks, encrypted job
 storage and Proton integration entry points are unchanged by this feature.

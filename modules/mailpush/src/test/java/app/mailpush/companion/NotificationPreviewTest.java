@@ -35,22 +35,43 @@ public class NotificationPreviewTest {
     }
 
     @Test public void optedInMailShowsSenderSubjectAndLocalAccountLabel() throws Exception {
-        NotificationPreview.Content content = NotificationPreview.content(event(), profile().put("show_previews", true));
+        NotificationPreview.Content content = NotificationPreview.content(event(), profile().put("show_previews", true).put("show_account_address", true));
         assertTrue(content.preview);
         assertEquals("Synthetic sender <sender@example.invalid>", content.title);
         assertEquals("Synthetic private subject", content.text);
         assertEquals("Private account label", content.accountLabel);
     }
 
-    @Test public void testEventsRemainGenericEvenWithPreviewFieldsAndConsent() throws Exception {
-        generic(NotificationPreview.content(event().put("type", "test"), profile().put("show_previews", true)), "Encrypted test received");
+    @Test public void receivingAddressRequiresSeparateLocalConsentEvenOnUpgrade() throws Exception {
+        JSONObject richEvent = event().put("show_account_address", true).put("label", "untrusted");
+        JSONObject previousProfile = profile().put("show_previews", true);
+        assertEquals("", NotificationPreview.content(richEvent, previousProfile).accountLabel);
+        for (Object malformed : new Object[] { false, "true", 1, JSONObject.NULL }) {
+            previousProfile.put("show_account_address", malformed);
+            assertEquals("", NotificationPreview.content(richEvent, previousProfile).accountLabel);
+        }
     }
 
-    @Test public void subjectOnlyHasSafeAppTitle() throws Exception {
+    @Test public void addressOnlyWorksWithoutTransmittedHeaders() throws Exception {
+        JSONObject accountOnly = profile().put("show_account_address", true);
+        for (JSONObject mail : new JSONObject[] {event(), new JSONObject().put("type", "new_mail")}) {
+            NotificationPreview.Content content = NotificationPreview.content(mail, accountOnly);
+            assertEquals("You have new mail", content.text);
+            assertEquals("Proton Mail", content.title);
+            assertEquals("Private account label", content.accountLabel);
+            assertFalse(content.preview);
+        }
+    }
+
+    @Test public void testEventsRemainGenericEvenWithPreviewFieldsAndConsent() throws Exception {
+        generic(NotificationPreview.content(event().put("type", "test"), profile().put("show_previews", true).put("show_account_address", true)), "Encrypted test received");
+    }
+
+    @Test public void subjectOnlyUsesProtonNewMessageFallback() throws Exception {
         JSONObject event = event(); event.remove("sender");
         NotificationPreview.Content content = NotificationPreview.content(event, profile().put("show_previews", true));
         assertTrue(content.preview);
-        assertEquals("Proton Mail", content.title);
+        assertEquals("New message", content.title);
         assertEquals("Synthetic private subject", content.text);
     }
 
@@ -64,7 +85,7 @@ public class NotificationPreviewTest {
     @Test public void controlsBidiAndUnicodeLineSeparatorsCannotInjectLines() throws Exception {
         JSONObject event = event().put("sender", "Alice\r\n\u202e\u2028Bob")
             .put("subject", "Hello\t\u2066\u2029world");
-        JSONObject profile = profile().put("show_previews", true).put("label", "Work\n\u2028account");
+        JSONObject profile = profile().put("show_previews", true).put("show_account_address", true).put("label", "Work\n\u2028account");
         NotificationPreview.Content content = NotificationPreview.content(event, profile);
         assertEquals("AliceBob", content.title);
         assertEquals("Helloworld", content.text);
@@ -86,7 +107,7 @@ public class NotificationPreviewTest {
         String rocket = "\ud83d\ude80";
         NotificationPreview.Content content = NotificationPreview.content(
             event().put("sender", rocket.repeat(170)).put("subject", rocket.repeat(250)),
-            profile().put("show_previews", true).put("label", rocket.repeat(200)));
+            profile().put("show_previews", true).put("show_account_address", true).put("label", rocket.repeat(200)));
         assertEquals(rocket.repeat(160), content.title);
         assertEquals(rocket.repeat(240), content.text);
         assertEquals(rocket.repeat(160), content.accountLabel);
