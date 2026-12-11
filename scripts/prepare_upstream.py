@@ -103,6 +103,15 @@ def assert_no_sentry_build_plugins(destination: Path) -> None:
             raise PreparationError("Sentry build-plugin reference remains in " + relative)
 
 
+def apply_required_patch(destination: Path, patch: Path) -> None:
+    # Identify the maintained patch in CI without echoing Git's stderr.
+    try:
+        git("apply", "--check", str(patch), cwd=destination)
+        git("apply", str(patch), cwd=destination)
+    except subprocess.CalledProcessError:
+        raise PreparationError(f"Could not apply {patch.name} to the selected Proton source") from None
+
+
 def apply_overlay(destination: Path, commit: str, code: int, application_id: str) -> dict:
     commit = revision(commit)
     code = version_code(code)
@@ -117,9 +126,7 @@ def apply_overlay(destination: Path, commit: str, code: int, application_id: str
     if module.exists() or module.is_symlink():
         raise PreparationError("Refusing to replace an existing module")
     patch = ROOT / "patches/integration.patch"
-    # git apply checks all context before modifying a single tracked file.
-    git("apply", "--check", str(patch), cwd=destination)
-    git("apply", str(patch), cwd=destination)
+    apply_required_patch(destination, patch)
     shutil.copytree(
         ROOT / "modules/mailpush",
         module,
@@ -131,10 +138,7 @@ def apply_overlay(destination: Path, commit: str, code: int, application_id: str
     shutil.copytree(ROOT / "adapter/src/main/kotlin/ch/protonmail/android/mailpush", target)
     # Resource-free optional telemetry calls are replaced without changing the
     # API consumed by upstream feature code. See privacy.patch for exact scope.
-    privacy = ROOT / "patches/privacy.patch"
-    if privacy.exists():
-        git("apply", "--check", str(privacy), cwd=destination)
-        git("apply", str(privacy), cwd=destination)
+    apply_required_patch(destination, ROOT / "patches/privacy.patch")
     # Never mark a tree prepared while a telemetry-capable Sentry build plugin
     # remains. Disabling uploads or runtime DSNs alone is insufficient.
     assert_no_sentry_build_plugins(destination)

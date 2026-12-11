@@ -2,7 +2,7 @@
   "schema": 1,
   "repository": "https://github.com/ProtonMail/android-mail.git",
   "track": "main",
-  "commit": "b8cb8a8d3bbf7a1290dda13218aa3d1ff96825bb",
+  "commit": "6694ad06b55ec4b823c0c2e89baa6b882701496f",
   "application_id": "ch.protonmail.android.mailpush",
   "base_version_code": 1000002
 }

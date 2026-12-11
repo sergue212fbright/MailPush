@@ -1,64 +1,90 @@
+diff --git a/mail-telemetry/data/src/main/kotlin/ch/protonmail/android/mailtelemetry/data/local/UpsellingTelemetryDataSourceImpl.kt b/mail-telemetry/data/src/main/kotlin/ch/protonmail/android/mailtelemetry/data/local/UpsellingTelemetryDataSourceImpl.kt
+index 0ed5bb6..f943285 100644
 --- a/mail-telemetry/data/src/main/kotlin/ch/protonmail/android/mailtelemetry/data/local/UpsellingTelemetryDataSourceImpl.kt
 +++ b/mail-telemetry/data/src/main/kotlin/ch/protonmail/android/mailtelemetry/data/local/UpsellingTelemetryDataSourceImpl.kt
-@@ -35,11 +35,7 @@
+@@ -21,78 +21,39 @@ package ch.protonmail.android.mailtelemetry.data.local
+ import ch.protonmail.android.mailcommon.data.mapper.LocalGeneralDimensions
+ import ch.protonmail.android.mailcommon.data.mapper.LocalPlanSpecificDimensions
+ import ch.protonmail.android.mailsession.domain.wrapper.MailUserSessionWrapper
+-import uniffi.mail_uniffi.recordUpgradeAttempt
+-import uniffi.mail_uniffi.recordUpgradeCancelledByUser
+-import uniffi.mail_uniffi.recordUpgradeError
+-import uniffi.mail_uniffi.recordUpgradeSuccess
+-import uniffi.mail_uniffi.recordUpsellButtonTapped
+-import uniffi.mail_uniffi.recordUpsellShown
+ import javax.inject.Inject
+ 
++// MailPush keeps these entry points inert so purchase and upsell events stay on the device.
+ class UpsellingTelemetryDataSourceImpl @Inject constructor() : UpsellingTelemetryDataSource {
+ 
+     override suspend fun recordUpgradeAttempt(
+         mailUserSession: MailUserSessionWrapper,
          general: LocalGeneralDimensions,
          planSpecific: LocalPlanSpecificDimensions
-     ) {
+-    ) {
 -        recordUpgradeAttempt(
 -            userSession = mailUserSession.getRustUserSession(),
 -            general = general,
 -            planSpecific = planSpecific
 -        )
-+        // MailPush privacy build: do not record or submit purchase/upsell analytics.
-     }
+-    }
++    ) = Unit
  
      override suspend fun recordUpgradeCancelledByUser(
-@@ -47,11 +43,7 @@
+         mailUserSession: MailUserSessionWrapper,
          general: LocalGeneralDimensions,
          planSpecific: LocalPlanSpecificDimensions
-     ) {
+-    ) {
 -        recordUpgradeCancelledByUser(
 -            userSession = mailUserSession.getRustUserSession(),
 -            general = general,
 -            planSpecific = planSpecific
 -        )
-+        // MailPush privacy build: do not record or submit purchase/upsell analytics.
-     }
+-    }
++    ) = Unit
  
      override suspend fun recordUpgradeError(
-@@ -59,11 +51,7 @@
+         mailUserSession: MailUserSessionWrapper,
          general: LocalGeneralDimensions,
          planSpecific: LocalPlanSpecificDimensions
-     ) {
+-    ) {
 -        recordUpgradeError(
 -            userSession = mailUserSession.getRustUserSession(),
 -            general = general,
 -            planSpecific = planSpecific
 -        )
-+        // MailPush privacy build: do not record or submit purchase/upsell analytics.
-     }
+-    }
++    ) = Unit
  
      override suspend fun recordUpgradeSuccess(
-@@ -71,20 +59,13 @@
+         mailUserSession: MailUserSessionWrapper,
          general: LocalGeneralDimensions,
          planSpecific: LocalPlanSpecificDimensions
-     ) {
+-    ) {
 -        recordUpgradeSuccess(
 -            userSession = mailUserSession.getRustUserSession(),
 -            general = general,
 -            planSpecific = planSpecific
 -        )
-+        // MailPush privacy build: do not record or submit purchase/upsell analytics.
-     }
+-    }
++    ) = Unit
  
      override suspend fun recordUpsellButtonTapped(
          mailUserSession: MailUserSessionWrapper,
          general: LocalGeneralDimensions
-     ) {
+-    ) {
 -        recordUpsellButtonTapped(
 -            userSession = mailUserSession.getRustUserSession(),
 -            general = general
 -        )
-+        // MailPush privacy build: do not record or submit purchase/upsell analytics.
-     }
+-    }
++    ) = Unit
+ 
+-    override suspend fun recordUpsellShown(mailUserSession: MailUserSessionWrapper, general: LocalGeneralDimensions) {
+-        recordUpsellShown(
+-            userSession = mailUserSession.getRustUserSession(),
+-            general = general
+-        )
+-    }
++    override suspend fun recordUpsellShown(mailUserSession: MailUserSessionWrapper, general: LocalGeneralDimensions) = Unit
  }
