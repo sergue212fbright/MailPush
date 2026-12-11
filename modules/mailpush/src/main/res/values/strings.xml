@@ -88,4 +88,10 @@
     <string name="mailpush_receipt_failed">The pairing file could not be verified. Check that you selected the matching .receipt file, or create a fresh request.</string>
     <string name="mailpush_remove_failed">Could not remove this alert setup. Try again after restarting the phone.</string>
     <string name="mailpush_error_title">MailPush</string>
+    <string name="mailpush_support_title">MailPush and ntfy support</string>
+    <string name="mailpush_support_scope">Get help with MailPush setup, pairing, and notification delivery through ntfy. We close reports about Proton Mail itself.</string>
+    <string name="mailpush_support_public">GitHub issues are public. Leave out email addresses, push URLs, and raw logs.</string>
+    <string name="mailpush_support_versions">Include app and Android versions</string>
+    <string name="mailpush_support_open">Open issue on GitHub</string>
+    <string name="mailpush_support_no_browser">Open this link in a browser.\n%1$s</string>
 </resources>

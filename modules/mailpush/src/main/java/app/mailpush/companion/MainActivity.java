@@ -6,21 +6,17 @@ import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -115,25 +111,8 @@ public final class MainActivity extends Activity {
     private void render() {
         if (!authorized()) return;
         int position = scroll == null ? 0 : scroll.getScrollY();
-        scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(ui.backgroundColor());
         LinearLayout root = column();
-        root.setPadding(dp(16), dp(16), dp(16), dp(24));
-        scroll.addView(root);
-        // Keep inset handling local. In particular, content must not slide under
-        // Android 15's edge-to-edge status bar when the page is scrolled.
-        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
-        });
-        setContentView(scroll);
-        scroll.requestApplyInsets();
-        toolbar(root);
+        scroll = ui.showPage(root, R.string.mailpush_settings_title);
         ui.text(root, s(R.string.mailpush_intro), 14, ui.mutedColor());
         ui.gap(root, 12);
         try {
@@ -155,28 +134,9 @@ public final class MainActivity extends Activity {
             LinearLayout errorCard = ui.card(root);
             ui.text(errorCard, s(R.string.mailpush_storage_unavailable), 15, ui.textColor());
         }
+        ui.textAction(root, s(R.string.mailpush_support_title), "mailpush.support",
+                v -> startActivity(new Intent(this, SupportActivity.class)));
         scroll.post(() -> scroll.scrollTo(0, position));
-    }
-
-    private void toolbar(LinearLayout parent) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        ImageButton back = new ImageButton(this);
-        back.setImageResource(R.drawable.mailpush_ic_back);
-        back.setImageTintList(ColorStateList.valueOf(ui.textColor()));
-        back.setBackgroundResource(android.R.drawable.list_selector_background);
-        back.setContentDescription(s(R.string.mailpush_back));
-        back.setTag("mailpush.back");
-        back.setOnClickListener(v -> finish());
-        row.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        TextView title = new TextView(this);
-        title.setText(s(R.string.mailpush_settings_title));
-        title.setTextColor(ui.textColor()); title.setTextSize(22);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setPadding(dp(8), 0, 0, 0);
-        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        ui.gap(parent, 12);
     }
 
     private void serviceCard(LinearLayout parent) {

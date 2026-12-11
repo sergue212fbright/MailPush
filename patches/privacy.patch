@@ -88,3 +88,93 @@ index 0ed5bb6..f943285 100644
 -    }
 +    override suspend fun recordUpsellShown(mailUserSession: MailUserSessionWrapper, general: LocalGeneralDimensions) = Unit
  }
+diff --git a/mail-bugreport/data/src/main/kotlin/ch/protonmail/android/mailbugreport/data/local/RustBugReportDataSourceImpl.kt b/mail-bugreport/data/src/main/kotlin/ch/protonmail/android/mailbugreport/data/local/RustBugReportDataSourceImpl.kt
+index 3a49cff..ec38b78 100644
+--- a/mail-bugreport/data/src/main/kotlin/ch/protonmail/android/mailbugreport/data/local/RustBugReportDataSourceImpl.kt
++++ b/mail-bugreport/data/src/main/kotlin/ch/protonmail/android/mailbugreport/data/local/RustBugReportDataSourceImpl.kt
+@@ -18,34 +18,14 @@
+ 
+ package ch.protonmail.android.mailbugreport.data.local
+ 
+-import arrow.core.raise.either
++import arrow.core.Either
+ import ch.protonmail.android.mailcommon.data.mapper.LocalIssueReport
+-import ch.protonmail.android.mailcommon.data.mapper.toDataError
+-import ch.protonmail.android.mailcommon.domain.coroutines.IODispatcher
+ import ch.protonmail.android.mailcommon.domain.model.DataError
+-import ch.protonmail.android.mailsession.domain.repository.UserSessionRepository
+-import kotlinx.coroutines.CoroutineDispatcher
+ import me.proton.core.domain.entity.UserId
+-import uniffi.mail_uniffi.VoidSessionResult
+-import uniffi.mail_uniffi.reportAnIssue
+ import javax.inject.Inject
+ 
+-class RustBugReportDataSourceImpl @Inject constructor(
+-    private val userSessionRepository: UserSessionRepository,
+-    @IODispatcher private val ioDispatcher: CoroutineDispatcher
+-) : RustBugReportDataSource {
+-
+-    override suspend fun submitBugReport(userId: UserId, report: LocalIssueReport) = with(ioDispatcher) {
+-        either {
+-            val session = userSessionRepository.getUserSession(userId)?.getRustUserSession()
+-                ?: raise(DataError.Local.NoUserSession)
+-
+-            val issue = reportAnIssue(session, report)
+-
+-            when (issue) {
+-                is VoidSessionResult.Error -> raise(issue.v1.toDataError())
+-                VoidSessionResult.Ok -> Unit
+-            }
+-        }
+-    }
++class RustBugReportDataSourceImpl @Inject constructor() : RustBugReportDataSource {
++    // MailPush handles support locally. Never hand a report or its logs to the native session.
++    override suspend fun submitBugReport(userId: UserId, report: LocalIssueReport): Either<DataError, Unit> =
++        Either.Left(DataError.Local.UnsupportedOperation)
+ }
+diff --git a/mail-bugreport/data/src/test/kotlin/ch/protonmail/android/mailbugreport/data/RustBugReportDataSourceImplTest.kt b/mail-bugreport/data/src/test/kotlin/ch/protonmail/android/mailbugreport/data/RustBugReportDataSourceImplTest.kt
+index f3c5a7b..30deab0 100644
+--- a/mail-bugreport/data/src/test/kotlin/ch/protonmail/android/mailbugreport/data/RustBugReportDataSourceImplTest.kt
++++ b/mail-bugreport/data/src/test/kotlin/ch/protonmail/android/mailbugreport/data/RustBugReportDataSourceImplTest.kt
+@@ -21,38 +21,17 @@ package ch.protonmail.android.mailbugreport.data
+ import arrow.core.left
+ import ch.protonmail.android.mailbugreport.data.local.RustBugReportDataSourceImpl
+ import ch.protonmail.android.mailcommon.domain.model.DataError
+-import ch.protonmail.android.mailsession.domain.repository.UserSessionRepository
+-import ch.protonmail.android.test.utils.rule.MainDispatcherRule
+-import io.mockk.coEvery
+ import io.mockk.mockk
+ import kotlinx.coroutines.test.runTest
+ import me.proton.core.domain.entity.UserId
+-import org.junit.Rule
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ 
+ internal class RustBugReportDataSourceImplTest {
+ 
+-    @get:Rule
+-    val mainDispatcherRule = MainDispatcherRule()
+-    private val userSessionRepository = mockk<UserSessionRepository>()
+-
+-    private val dataSource = RustBugReportDataSourceImpl(userSessionRepository, mainDispatcherRule.testDispatcher)
+-
+     @Test
+-    fun `should return an error if the local session cannot be resolved`() = runTest {
+-        // Given
+-        coEvery { userSessionRepository.getUserSession(userId) } returns null
+-
+-        // When
+-        val result = dataSource.submitBugReport(userId, mockk())
+-
+-        // Then
+-        assertEquals(result, DataError.Local.NoUserSession.left())
+-    }
+-
+-    private companion object {
+-
+-        val userId = UserId("UserId")
++    fun `reports are rejected locally in MailPush`() = runTest {
++        val result = RustBugReportDataSourceImpl().submitBugReport(UserId("UserId"), mockk())
++        assertEquals(DataError.Local.UnsupportedOperation.left(), result)
+     }
+ }

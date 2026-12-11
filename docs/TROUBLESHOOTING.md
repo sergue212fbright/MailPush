@@ -352,6 +352,15 @@ actions or direct per-message navigation are implemented.
 
 ## What to include in a support issue
 
+Open **Report a problem** in the mail sidebar or **MailPush and ntfy support** in
+the encrypted push settings. Both open the same local page. This tracker covers
+MailPush setup and notification delivery through ntfy. We close Proton Mail issues.
+
+**Open issue on GitHub** opens a public issue form for you to review and submit.
+**Include app and Android versions** optionally adds the displayed build number
+and Android API level to the link. It starts off. The reporting page has no
+access to mailbox settings and collects no log files.
+
 Include deployment type, TrueNAS version, CPU architecture, image version/digest,
 APK versionCode, error **code**, the stage that failed, and whether a controlled
 IMAP check succeeded. Metadata-only permissions/mount diagnostics are useful after

@@ -1,11 +1,13 @@
 package app.mailpush.companion;
 
 import android.app.Activity;
+import android.app.Instrumentation;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.UiModeManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -65,6 +67,48 @@ public class DeviceSecurityTest {
         DefaultKeyManager manager = new DefaultKeyManager(context);
         assertTrue("Public registration must create the recipient keys", manager.exists(instance));
         return manager;
+    }
+
+    @Test public void supportOnlyOpensGithubOnTapWithExplicitVersionConsent() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        List<Intent> opened = new ArrayList<>();
+        Instrumentation.ActivityMonitor browser = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+                if (intent.getComponent() != null) return null;
+                opened.add(new Intent(intent));
+                return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null);
+            }
+        };
+        instrumentation.addMonitor(browser);
+        Intent launch = new Intent(context, SupportActivity.class)
+            .putExtra("untrusted", "synthetic-private-account@example.test");
+        long build = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).getLongVersionCode();
+        String form = "https://github.com/sergue212fbright/MailPush/issues/new?template=bug_report.yml";
+        try (ActivityScenario<SupportActivity> scenario = ActivityScenario.launch(launch)) {
+            scenario.onActivity(activity -> {
+                View root = activity.findViewById(android.R.id.content);
+                View submit = root.findViewWithTag("mailpush.support_open");
+                CompoundButton versions = root.findViewWithTag("mailpush.support_versions");
+                assertTrue(opened.isEmpty());
+                assertFalse(versions.isChecked());
+                submit.performClick();
+                versions.performClick();
+                assertEquals(1, opened.size());
+                submit.performClick();
+                assertEquals(2, opened.size());
+                assertEquals(form, opened.get(0).getDataString());
+                assertEquals(android.net.Uri.parse(form).buildUpon().appendQueryParameter("versions",
+                    "MailPush build " + build + ", Android API " + Build.VERSION.SDK_INT).build(), opened.get(1).getData());
+                for (Intent link : opened) {
+                    assertEquals(Intent.ACTION_VIEW, link.getAction());
+                    assertNull(link.getExtras());
+                    assertNull(link.getClipData());
+                    assertEquals(0, link.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+            });
+        } finally {
+            instrumentation.removeMonitor(browser);
+        }
     }
 
     @Test public void staleAuthorizationCannotRevealSettingsAfterAnotherResume() throws Exception {
@@ -335,6 +379,7 @@ public class DeviceSecurityTest {
                         assertNotEquals("The refreshed UI must retain screenshot protection", 0,
                             activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE);
                         assertNotNull(activity.findViewById(android.R.id.content).findViewWithTag("mailpush.back"));
+                        assertNotNull(activity.findViewById(android.R.id.content).findViewWithTag("mailpush.support"));
                         CompoundButton previews = activity.findViewById(android.R.id.content)
                             .findViewWithTag("mailpush.preview." + instance);
                         assertNotNull("Preview choice must be a native accessible toggle", previews);

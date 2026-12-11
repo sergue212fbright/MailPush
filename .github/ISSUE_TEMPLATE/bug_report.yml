@@ -1,10 +1,12 @@
-name: Bug report
-description: Report an installation, notification, or update problem.
+name: MailPush and ntfy support
+description: Get help with MailPush setup, updates, or notification delivery through ntfy.
 title: "[Bug] "
 body:
   - type: markdown
     attributes:
       value: |
+        This tracker covers MailPush and its ntfy integration only. We close reports about Proton Mail itself.
+
         **This report will be public.** Do not include passwords, one-time pairing keys, subscription files, push endpoint URLs, email contents, private keys, or signing backups.
         For a security vulnerability, use [private vulnerability reporting](https://github.com/sergue212fbright/MailPush/security/advisories/new) instead.
         For setup help, first check the [installation guides](https://github.com/sergue212fbright/MailPush#start-here) and [troubleshooting](https://github.com/sergue212fbright/MailPush/blob/main/docs/TROUBLESHOOTING.md).

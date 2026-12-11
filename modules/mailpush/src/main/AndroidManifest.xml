@@ -13,6 +13,9 @@
         <activity android:name="app.mailpush.companion.MainActivity"
             android:label="Encrypted push" android:theme="@style/MailPushTheme"
             android:exported="false" android:excludeFromRecents="true" />
+        <activity android:name="app.mailpush.companion.SupportActivity"
+            android:label="@string/mailpush_support_title" android:theme="@style/MailPushTheme"
+            android:exported="false" android:excludeFromRecents="true" />
         <activity android:name="app.mailpush.companion.OpenMailActivity"
             android:exported="false" android:excludeFromRecents="true" />
         <service android:name="app.mailpush.companion.MailPushService" android:exported="false">

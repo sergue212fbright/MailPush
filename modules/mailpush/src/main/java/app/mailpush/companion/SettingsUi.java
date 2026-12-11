@@ -7,11 +7,15 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -41,6 +45,49 @@ final class SettingsUi {
         LinearLayout view = new LinearLayout(activity);
         view.setOrientation(LinearLayout.VERTICAL);
         return view;
+    }
+
+    ScrollView showPage(LinearLayout root, int titleRes) {
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(backgroundColor());
+        root.setPadding(dp(16), dp(16), dp(16), dp(24));
+        scroll.addView(root);
+        // Keep inset handling local. In particular, content must not slide under
+        // Android 15's edge-to-edge status bar when the page is scrolled.
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
+        activity.setContentView(scroll);
+        scroll.requestApplyInsets();
+        toolbar(root, titleRes);
+        return scroll;
+    }
+
+    private void toolbar(LinearLayout parent, int titleRes) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ImageButton back = new ImageButton(activity);
+        back.setImageResource(R.drawable.mailpush_ic_back);
+        back.setImageTintList(ColorStateList.valueOf(textColor()));
+        back.setBackgroundResource(android.R.drawable.list_selector_background);
+        back.setContentDescription(activity.getString(R.string.mailpush_back));
+        back.setTag("mailpush.back");
+        back.setOnClickListener(v -> activity.finish());
+        row.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        TextView title = new TextView(activity);
+        title.setText(titleRes);
+        title.setTextColor(textColor()); title.setTextSize(22);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setPadding(dp(8), 0, 0, 0);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        gap(parent, 12);
     }
 
     LinearLayout card(LinearLayout parent) {
